@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Secret Letter (那封信是谁写的？)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap');
+      body {
+        font-family: 'Noto Sans SC', sans-serif;
+        background-color: #111827; /* gray-900 */
+        color: #f3f4f6; /* gray-100 */
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+      }
+      .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect, useRef } = React;
+
+      // --- Game Data: The Secret Letter ---
+      // Lesson 8 Target Vocab used:
+      // 起床 (get up), 洗澡 (shower), 累 (tired), 日记 (diary), 信 (letter)
+      // 餐厅 (cafeteria), 早饭 (breakfast), 一边 (simultaneously)
+      // 开始 (start), 上课 (class), 语法 (grammar), 生词 (vocab), 发音 (pronunciation), 难 (hard)
+      // 告诉 (tell), 知道 (know), 最近 (recently), 酷 (cool), 帅 (handsome)
+      // 宿舍 (dorm), 正在 (in middle of), 上网 (online), 希望 (hope), 音乐会 (concert)
+
+      const storyNodes = {
+        start: {
+          id: 'start',
+          text: `今天是星期四。
+早上七点，你起床了。你觉得很累。
+你正在洗澡，可是看到你的日记里有一封信。`,
+          choices: [
+            { text: "A: 看信", nextNodeId: 'read_letter' },
+            { text: "B: 去餐厅吃早饭", nextNodeId: 'breakfast_ignore' },
+          ],
+        },
+        breakfast_ignore: {
+          id: 'breakfast_ignore',
+          text: `你没看那封信，去了餐厅。
+可是，你很想知道信里写了什么。
+你回宿舍去看信。`,
+          choices: [
+            { text: "A: 看信", nextNodeId: 'read_letter' },
+          ],
+        },
+        read_letter: {
+          id: 'read_letter',
+          text: `信上写：
+“你好！这个学期我们都很忙。
+除了上课以外，还要做功课。
+星期六晚上有一个音乐会。
+我希望你能来。祝好。”
+没有名字！是谁写的？`,
+          itemReceived: "信 (Letter)",
+          choices: [
+            { text: "A: 一边吃早饭，一边看信", nextNodeId: 'breakfast_scene' },
+            { text: "B: 去学校找朋友", nextNodeId: 'school_entry' },
+          ],
+        },
+        breakfast_scene: {
+          id: 'breakfast_scene',
+          text: `你去餐厅吃早饭。
+你一边吃饭，一边看那封信。
+你想：是王朋写的，还是李友写的？`,
+          choices: [
+            { text: "A: 去学校", nextNodeId: 'school_entry' },
+          ],
+        },
+        school_entry: {
+          id: 'school_entry',
+          text: `你到了学校。八点开始上课。
+老师教语法和生词。大家念课文。
+你觉得发音很难。`,
+          choices: [
+            { text: "A: 下课以后问李友", nextNodeId: 'ask_liyou' },
+            { text: "B: 下课以后问王朋", nextNodeId: 'ask_wangpeng' },
+          ],
+        },
+        ask_liyou: {
+          id: 'ask_liyou',
+          text: `下课了。你去问李友。
+李友说：“我不知道。我最近很忙，在准备考试。”
+李友看了一下那个信。
+她说：“字很漂亮。也许 (yěxǔ - maybe) 是高文中？”`,
+          choices: [
+            { text: "A: 去找高文中", nextNodeId: 'find_gao' },
+            { text: "B: 问王朋", nextNodeId: 'ask_wangpeng' },
+          ],
+        },
+        ask_wangpeng: {
+          id: 'ask_wangpeng',
+          text: `你问王朋。王朋很酷，也很帅。
+王朋笑了一笑。
+他说：“我已经有女朋友了。这不是我写的。”`,
+          choices: [
+            { text: "A: 去找高文中", nextNodeId: 'find_gao' },
+          ],
+        },
+        find_gao: {
+          id: 'find_gao',
+          text: `你去宿舍找高文中。
+高文中正在上网。
+你给他看那封信。
+高文中脸红 (liǎnhóng - blushed) 了。
+他说：“是我写的。我希望你能去音乐会。”`,
+          choices: [
+            { text: "A: 说：“太好了！我去！”", nextNodeId: 'happy_ending' },
+            { text: "B: 说：“对不起，我很忙。”", nextNodeId: 'busy_ending' },
+          ],
+        },
+        happy_ending: {
+          id: 'happy_ending',
+          text: `高文中很高兴。
+他说：“太好了！星期六见！”
+你也很高兴。
+(Ending)`,
+          isEnding: true,
+          choices: [],
+        },
+        busy_ending: {
+          id: 'busy_ending',
+          text: `高文中说：“没关系 (méiguānxi - no problem)。那我找别人。”
+你回宿舍做功课了。
+(Ending)`,
+          isEnding: true,
+          choices: [],
+        },
+      };
+
+      // --- Components ---
+      
+      const TypingEffect = ({ text, speed = 30, onComplete }) => {
+        const [displayedText, setDisplayedText] = useState('');
+
+        useEffect(() => {
+          let index = 0;
+          setDisplayedText(''); 
+          
+          const interval = setInterval(() => {
+            setDisplayedText((prev) => prev + text.charAt(index));
+            index++;
+            
+            if (index >= text.length) {
+              clearInterval(interval);
+              if (onComplete) onComplete();
+            }
+          }, speed);
+
+          return () => clearInterval(interval);
+        }, [text, speed, onComplete]);
+
+        return (
+          <div className="whitespace-pre-wrap leading-relaxed">
+            {displayedText}
+          </div>
+        );
+      };
+
+      const Inventory = ({ items }) => {
+        return (
+          <div className="fixed top-4 right-4 z-10">
+            <div className="bg-gray-800 border border-gray-600 rounded-lg p-3 shadow-lg opacity-90 w-48">
+              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/><path d="M8 10h8"/><path d="M9 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/></svg>
+                Inventory (东西)
+              </h3>
+              {items.length === 0 ? (
+                <p className="text-gray-500 text-sm italic">Empty (没东西)</p>
+              ) : (
+                <ul className="space-y-1">
+                  {items.map((item, idx) => (
+                    <li key={idx} className="text-yellow-400 text-sm flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 bg-yellow-400 rounded-full"></span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      const App = () => {
+        const [gameState, setGameState] = useState({
+          currentNodeId: 'start',
+          inventory: [],
+          history: [], 
+          isTyping: false,
+        });
+
+        const scrollRef = useRef(null);
+
+        // Initialize the game
+        useEffect(() => {
+          const startNode = storyNodes['start'];
+          setGameState(prev => ({
+            ...prev,
+            isTyping: true,
+            history: [{ type: 'bot', text: startNode.text }]
+          }));
+        }, []);
+
+        // Auto-scroll
+        useEffect(() => {
+          if (scrollRef.current) {
+            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+          }
+        }, [gameState.history, gameState.isTyping]);
+
+        const handleChoice = (nextNodeId, choiceText) => {
+          const nextNode = storyNodes[nextNodeId];
+          
+          setGameState(prev => ({
+            ...prev,
+            history: [...prev.history, { type: 'user', text: choiceText }],
+            isTyping: true 
+          }));
+
+          setTimeout(() => {
+            setGameState(prev => {
+              const newInventory = [...prev.inventory];
+              if (nextNode.itemReceived && !newInventory.includes(nextNode.itemReceived)) {
+                  newInventory.push(nextNode.itemReceived);
+              }
+
+              return {
+                ...prev,
+                currentNodeId: nextNodeId,
+                inventory: newInventory,
+                history: [...prev.history, { type: 'bot', text: nextNode.text }],
+              };
+            });
+          }, 600);
+        };
+
+        const handleTypingComplete = () => {
+          setGameState(prev => ({ ...prev, isTyping: false }));
+        };
+
+        const handleRestart = () => {
+           const startNode = storyNodes['start'];
+           setGameState({
+              currentNodeId: 'start',
+              inventory: [],
+              history: [{ type: 'bot', text: startNode.text }],
+              isTyping: true,
+           });
+        };
+
+        const currentNode = storyNodes[gameState.currentNodeId];
+
+        return (
+          <div className="min-h-screen bg-gray-900 flex flex-col items-center p-4 sm:p-6 relative overflow-hidden">
+            
+            {/* Background Decor */}
+            <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-5">
+              <div className="absolute top-10 left-10 text-9xl text-white font-black rotate-12">?</div>
+              <div className="absolute bottom-20 right-20 text-9xl text-white font-black -rotate-12">?</div>
+            </div>
+
+            <Inventory items={gameState.inventory} />
+
+            <header className="w-full max-w-2xl mb-4 flex justify-between items-center z-10 border-b border-gray-800 pb-4">
+              <div>
+                 <h1 className="text-xl sm:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
+                   The Secret Letter
+                 </h1>
+                 <p className="text-gray-500 text-sm">那封信是谁写的？</p>
+              </div>
+              {gameState.currentNodeId !== 'start' && (
+                   <button 
+                      onClick={handleRestart}
+                      className="text-xs text-gray-500 hover:text-red-400 transition-colors"
+                   >
+                      Restart (再来)
+                   </button>
+              )}
+            </header>
+
+            <main 
+              ref={scrollRef}
+              className="flex-1 w-full max-w-2xl bg-gray-900/50 rounded-xl overflow-y-auto mb-36 sm:mb-32 scroll-smooth scrollbar-hide p-2"
+            >
+              <div className="flex flex-col gap-4 pb-4">
+                {gameState.history.map((msg, idx) => {
+                  const isLast = idx === gameState.history.length - 1;
+                  const isBot = msg.type === 'bot';
+                  
+                  return (
+                    <div 
+                      key={idx} 
+                      className={`flex w-full ${isBot ? 'justify-start' : 'justify-end'} animate-in fade-in slide-in-from-bottom-2 duration-300`}
+                    >
+                      <div 
+                        className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-5 py-3.5 shadow-md ${
+                          isBot 
+                            ? 'bg-gray-800 text-gray-100 rounded-tl-none border border-gray-700' 
+                            : 'bg-blue-600 text-white rounded-tr-none'
+                        }`}
+                      >
+                        {isBot && isLast && gameState.isTyping ? (
+                          <TypingEffect text={msg.text} onComplete={handleTypingComplete} />
+                        ) : (
+                          <div className="whitespace-pre-wrap leading-relaxed">{msg.text}</div>
+                        )}
+                        
+                        {isBot && isLast && !gameState.isTyping && currentNode.itemReceived && (
+                            <div className="mt-3 pt-3 border-t border-gray-600 text-yellow-400 text-sm flex items-center animate-pulse">
+                               <span className="mr-2">+</span> 你现在有：{currentNode.itemReceived}
+                            </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                
+                {gameState.isTyping && (
+                   <div className="flex justify-start w-full">
+                       <div className="bg-gray-800 rounded-2xl rounded-tl-none px-4 py-3 flex gap-1 items-center">
+                          <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                          <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                          <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                       </div>
+                   </div>
+                )}
+              </div>
+            </main>
+
+            <footer className="fixed bottom-0 left-0 w-full p-4 sm:p-6 bg-gradient-to-t from-gray-900 via-gray-900 to-transparent z-20 flex justify-center">
+              <div className="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {!gameState.isTyping && !currentNode.isEnding && currentNode.choices.map((choice, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleChoice(choice.nextNodeId, choice.text.split('(')[0].trim())}
+                    className="group relative flex items-center justify-center p-4 bg-gray-800 hover:bg-gray-700 border border-gray-600 hover:border-blue-500 rounded-xl transition-all duration-200 active:scale-95 shadow-lg"
+                  >
+                    <div className="text-left">
+                      <span className="block text-blue-100 font-medium">{choice.text}</span>
+                    </div>
+                    <div className="absolute right-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400">
+                      →
+                    </div>
+                  </button>
+                ))}
+                
+                {currentNode.isEnding && !gameState.isTyping && (
+                   <button
+                    onClick={handleRestart}
+                    className="col-span-1 sm:col-span-2 p-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-lg transition-transform active:scale-95"
+                  >
+                    Play Again (再玩一次)
+                  </button>
+                )}
+              </div>
+            </footer>
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
